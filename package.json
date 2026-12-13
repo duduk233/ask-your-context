@@ -1,0 +1,123 @@
+{
+  "name": "ask-your-context",
+  "version": "0.1.0",
+  "description": "Ask Your Context — query full, uncompressed conversation history via a long-context model (e.g. DeepSeek 1M with prefix caching) from DeepSeek Harness, OpenCode, Pi, and MCP clients.",
+  "type": "module",
+  "license": "MIT",
+  "author": "LiuL <725230880@qq.com>",
+  "homepage": "https://github.com/duduk233/ask-your-context#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/duduk233/ask-your-context.git"
+  },
+  "bugs": {
+    "url": "https://github.com/duduk233/ask-your-context/issues"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "context",
+    "deepseek",
+    "mcp",
+    "opencode",
+    "pi-coding-agent",
+    "dsh-plugin",
+    "deepseek-harness",
+    "claude-code",
+    "codex"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "dsh": ">=0.1.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "ask-ctx": "./dist/bin/cli.js",
+    "ask-ctx-mcp": "./dist/bin/mcp.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./transcripts": {
+      "types": "./dist/transcripts/index.d.ts",
+      "import": "./dist/transcripts/index.js"
+    },
+    "./dsh": {
+      "types": "./dist/adapters/dsh.d.ts",
+      "import": "./dist/adapters/dsh.js"
+    },
+    "./opencode": {
+      "types": "./dist/adapters/opencode.d.ts",
+      "import": "./dist/adapters/opencode.js"
+    },
+    "./pi": {
+      "types": "./dist/adapters/pi.d.ts",
+      "import": "./dist/adapters/pi.js"
+    },
+    "./mcp": {
+      "types": "./dist/adapters/mcp.d.ts",
+      "import": "./dist/adapters/mcp.js"
+    },
+    "./dsh.bundle.patch.yml": "./dsh.bundle.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "pi": {
+    "extensions": [
+      "./dist/adapters/pi.js"
+    ]
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./dsh.bundle.patch.yml"
+    }
+  },
+  "files": [
+    "dist",
+    "dsh.bundle.patch.yml",
+    ".claude-plugin",
+    "LICENSE",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "docs/design.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs'); for (const p of ['dist/bin/cli.js','dist/bin/mcp.js']) { if (fs.existsSync(p)) fs.chmodSync(p, 0o755); }\"",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-tests/tests/*.test.js",
+    "clean": "node -e \"const fs=require('fs'); for (const d of ['dist','dist-tests']) fs.rmSync(d, { recursive: true, force: true })\""
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@opencode-ai/plugin": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "@opencode-ai/plugin": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

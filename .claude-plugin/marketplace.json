@@ -1,0 +1,13 @@
+{
+  "name": "ask-your-context",
+  "owner": {
+    "name": "duduk233"
+  },
+  "plugins": [
+    {
+      "name": "ask-your-context",
+      "source": "./",
+      "description": "Query full, uncompressed conversation history via a long-context model (DeepSeek 1M) without proxy/MITM."
+    }
+  ]
+}

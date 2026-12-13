@@ -1,0 +1,8 @@
+# DeepSeek Harness (Cordis 4.x / v0.3.0+) bundle patch layer for ask-your-context.
+# Uses a relative entry path so DSH resolves it automatically in BOTH modes:
+#   1) Installed bundle (`dsh plugin --profile web add ask-your-context`)
+#   2) Direct standalone overlay (`dsh web --patch /path/to/dsh.bundle.patch.yml`)
+- insert:
+    - id: ask-your-context
+      name: ./dist/adapters/dsh.js
+      config: {}

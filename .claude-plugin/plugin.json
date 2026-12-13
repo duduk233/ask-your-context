@@ -1,0 +1,28 @@
+{
+  "name": "ask-your-context",
+  "version": "0.1.0",
+  "description": "Expose ask_context tool backed by DeepSeek 1M (or any OpenAI-compatible long-context model) to query full uncompressed session transcripts.",
+  "mcpServers": {
+    "ask-context": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "-p",
+        "ask-your-context",
+        "ask-ctx-mcp"
+      ]
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PLUGIN_ROOT}/.claude-plugin/hooks/session-start.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

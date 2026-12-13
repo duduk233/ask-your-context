@@ -1,0 +1,17 @@
+name: Feature Request / New Client Adapter
+description: Suggest a feature or request support for another AI client
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What workflow or client is this for?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How should it work (e.g., native plugin API, transcript location, or config option)?

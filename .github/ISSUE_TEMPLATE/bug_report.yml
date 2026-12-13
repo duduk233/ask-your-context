@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a bug or host compatibility issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: target
+    attributes:
+      label: Distribution / Host Client
+      options:
+        - DeepSeek Harness (dsh)
+        - OpenCode
+        - Pi (pi-coding-agent)
+        - MCP (Claude Code)
+        - MCP (Codex CLI)
+        - MCP (Cursor / Cherry Studio / Other)
+        - Core / CLI (ask-ctx)
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Node.js version, ask-your-context version, and host client version
+      placeholder: "Node v24.x, ask-your-context 0.1.0, dsh 0.3.0-rc.1"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Doctor output / Logs
+      description: Paste output of `ask-ctx doctor` (redact any private paths/keys).
+      render: shell
