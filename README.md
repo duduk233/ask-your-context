@@ -1,4 +1,4 @@
-# Ask Your Context
+<h1 align="center">Ask Your Context</h1>
 
 <p align="center">
   <strong>Give your AI assistant a cheap 1M-token memory recall tool — so it never forgets what you told it before auto-compaction.</strong>
@@ -13,8 +13,9 @@
 </p>
 
 <p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg" />
-  <img alt="Node.js >= 20" src="https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg" />
+  <a href="https://github.com/duduk233/ask-your-context/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/duduk233/ask-your-context/actions/workflows/ci.yml/badge.svg" /></a>
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue.svg" />
+  <img alt="Node.js 20+" src="https://img.shields.io/badge/node-20%2B-brightgreen.svg" />
   <img alt="Zero Runtime Dependencies" src="https://img.shields.io/badge/dependencies-0-success.svg" />
 </p>
 
@@ -102,7 +103,7 @@ Or save it once in `~/.config/ask-your-context/config.json`:
 
 - **Install into a profile (recommended):**
   ```bash
-  # From npm (once published)
+  # From npm
   dsh plugin --profile web add ask-your-context
 
   # Or from a local clone
@@ -187,11 +188,13 @@ Add to your client's MCP configuration:
 ## Verify & Test Locally
 
 ```bash
-# Check Node runtime, API key, endpoint connectivity, workspace transcript discovery, and duplicate registrations
+# Run diagnostics (runtime, API key, connectivity, transcript discovery, duplicate guard)
 node ./dist/bin/cli.js doctor --ping
 
-# Query any local session transcript (.jsonl / .json / .md) directly from the terminal
-node ./dist/bin/cli.js ask --file /path/to/session.jsonl "What constraints did I specify earlier?"
+# Query any local transcript (.jsonl / .json / .md) from the terminal
+node ./dist/bin/cli.js ask \
+  --file /path/to/session.jsonl \
+  "What constraints did I specify earlier?"
 ```
 
 Example tool response returned to your primary model:
@@ -211,19 +214,19 @@ In [m0052], you kept the header unchanged and increased max retries from 3 to 5.
 
 Precedence: **Host plugin config** > **Environment variables** > **`~/.config/ask-your-context/config.json`** > **Defaults**.
 
-| Env Variable | JSON Key | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `ASK_CONTEXT_API_KEY` / `DEEPSEEK_API_KEY` | `apiKey` | `""` | API key for the long-context model |
-| `ASK_CONTEXT_BASE_URL` | `baseUrl` | `https://api.deepseek.com/v1` | OpenAI-compatible API base URL |
-| `ASK_CONTEXT_MODEL` | `model` | `deepseek-chat` | Model ID used for history retrieval |
-| `ASK_CONTEXT_TIMEOUT_MS` | `timeoutMs` | `60000` | Request timeout in milliseconds |
-| `ASK_CONTEXT_MAX_TOOL_CHARS` | `maxToolOutputChars` | `8000` | Deterministic head+tail cap for oversized tool outputs (user/assistant messages are never truncated) |
-| `ASK_CONTEXT_INLINE_LIMIT` | `inlineLimitChars` | `8000` | Answers larger than this spill to a temp file pointer |
-| `ASK_CONTEXT_ALLOW_FILE_POINTER` | `allowFilePointer` | `true` | Set `false` for chat-only MCP clients without file-read tools |
-| `ASK_CONTEXT_REDACT_SECRETS` | `redactSecrets` | `true` | Deterministically redact common API keys, Bearer tokens, and private keys |
-| `ASK_CONTEXT_SOFT_BUDGET` | `softContextTokenBudget` | `900000` | Soft token budget before advancing a sticky coarse floor |
-| `ASK_CONTEXT_SHOW_TELEMETRY` | `showTelemetryFooter` | `true` | Append compact token/cache/latency summary line |
-| `ASK_CONTEXT_TRANSCRIPT_PATH` | — | — | Explicit transcript path override for MCP mode |
+| Env Variable / JSON Key | Default | Description |
+| :--- | :--- | :--- |
+| `ASK_CONTEXT_API_KEY` / `DEEPSEEK_API_KEY`<br>`apiKey` | `""` | API key for the long-context model |
+| `ASK_CONTEXT_BASE_URL`<br>`baseUrl` | DeepSeek v1 URL | OpenAI-compatible base URL (`https://api.deepseek.com/v1`) |
+| `ASK_CONTEXT_MODEL`<br>`model` | `deepseek-chat` | Model ID used for history retrieval |
+| `ASK_CONTEXT_TIMEOUT_MS`<br>`timeoutMs` | `60000` | Request timeout in milliseconds |
+| `ASK_CONTEXT_MAX_TOOL_CHARS`<br>`maxToolOutputChars` | `8000` | Head+tail cap for oversized tool logs (user/assistant turns stay verbatim) |
+| `ASK_CONTEXT_INLINE_LIMIT`<br>`inlineLimitChars` | `8000` | Answers larger than this spill to a temp file pointer |
+| `ASK_CONTEXT_ALLOW_FILE_POINTER`<br>`allowFilePointer` | `true` | Set `false` for chat-only MCP clients without file-read tools |
+| `ASK_CONTEXT_REDACT_SECRETS`<br>`redactSecrets` | `true` | Deterministically redact common API keys, Bearer tokens, and private keys |
+| `ASK_CONTEXT_SOFT_BUDGET`<br>`softContextTokenBudget` | `900000` | Soft token budget before advancing a sticky coarse floor |
+| `ASK_CONTEXT_SHOW_TELEMETRY`<br>`showTelemetryFooter` | `true` | Append compact token/cache/latency summary line |
+| `ASK_CONTEXT_TRANSCRIPT_PATH` | — | Explicit transcript path override for MCP mode |
 
 ---
 
