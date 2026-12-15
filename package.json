@@ -2,6 +2,7 @@
   "name": "ask-your-context",
   "version": "0.1.0",
   "description": "Ask Your Context — query full, uncompressed conversation history via a long-context model (e.g. DeepSeek 1M with prefix caching) from DeepSeek Harness, OpenCode, Pi, and MCP clients.",
+  "icon": "./icon.svg",
   "type": "module",
   "license": "MIT",
   "author": "LiuL <725230880@qq.com>",
@@ -66,6 +67,7 @@
       "import": "./dist/adapters/mcp.js"
     },
     "./dsh.bundle.patch.yml": "./dsh.bundle.patch.yml",
+    "./icon.svg": "./icon.svg",
     "./package.json": "./package.json"
   },
   "pi": {
@@ -82,6 +84,7 @@
   "files": [
     "dist",
     "dsh.bundle.patch.yml",
+    "icon.svg",
     ".claude-plugin",
     "LICENSE",
     "README.md",
@@ -93,6 +96,7 @@
     "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs'); for (const p of ['dist/bin/cli.js','dist/bin/mcp.js']) { if (fs.existsSync(p)) fs.chmodSync(p, 0o755); }\"",
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-tests/tests/*.test.js",
+    "prepublishOnly": "npm run typecheck && npm test",
     "clean": "node -e \"const fs=require('fs'); for (const d of ['dist','dist-tests']) fs.rmSync(d, { recursive: true, force: true })\""
   },
   "dependencies": {},

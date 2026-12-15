@@ -12,7 +12,7 @@ export const DEFAULT_CONFIG: AskContextConfig = {
   inlineLimitChars: 8_000,
   allowFilePointer: true,
   redactSecrets: true,
-  maxResponseTokens: 2_048,
+  maxResponseTokens: 4_096,
   softContextTokenBudget: 900_000,
   overflowStepTokens: 200_000,
   showTelemetryFooter: true,

@@ -36,6 +36,6 @@ Frontier models (e.g., GPT / Claude) are cost-effective below pricing-tier thres
 | Target | Entry Point | History Source |
 | :--- | :--- | :--- |
 | **Pi** | `package.json -> pi.extensions` (`./dist/adapters/pi.js`) | `ctx.sessionManager.getBranch()` (exact active branch, pre-compaction) |
-| **OpenCode** | `ask-your-context/opencode` | `client.session.messages` with read-only fallback to `~/.local/share/opencode/opencode.db` |
+| **OpenCode** | Package root `.` (`dist/index.js`) & `ask-your-context/opencode` | `client.session.messages` with read-only fallback to `~/.local/share/opencode/opencode.db` |
 | **DeepSeek Harness** | `dsh.bundle.patch.yml` -> `ask-your-context/dsh` | `exec.agent.session.readEvents(0)` (v0.3.0 append-only `SessionEvent[]`, skipping `surfaceOp.op === 'replace'` compaction nodes) with `sessionQuery` fallback |
 | **MCP (Claude Code / Codex / others)** | `ask-ctx-mcp` (stdio JSON-RPC 2.0) | 3-tier Session Resolver: explicit env / Claude `SessionStart` hook pointer → cwd auto-discovery → multi-window `recent_hint` disambiguation |

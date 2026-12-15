@@ -49,7 +49,7 @@ export class AskContextEngine {
 
     if (!config.apiKey) {
       throw new Error(
-        'Missing API key for ask_context. Set DEEPSEEK_API_KEY or ASK_CONTEXT_API_KEY (or configure ~/.config/ask-your-context/config.json).',
+        'Missing API key for ask_context. Run "ask-ctx init --api-key <key>", or set DEEPSEEK_API_KEY / ASK_CONTEXT_API_KEY.',
       );
     }
 

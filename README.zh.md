@@ -80,10 +80,14 @@ ask-your-context（纯旁路只读 · 零代理 · 零 MITM · 零运行时依�
 ### 1. 配置长上下文模型 API Key
 
 ```bash
+# 推荐（以 0600 权限写入配置，CLI 和 macOS 桌面应用如 DSH Desktop / Cherry Studio 均可直接读取）：
+npx -p ask-your-context ask-ctx init --api-key "sk-..."
+
+# 或在终端环境变量中设置：
 export DEEPSEEK_API_KEY="sk-..."
 ```
 
-或写入配置文件 `~/.config/ask-your-context/config.json`：
+也可直接编辑 `~/.config/ask-your-context/config.json`：
 
 ```json
 {
@@ -120,8 +124,11 @@ export DEEPSEEK_API_KEY="sk-..."
 #### OpenCode
 
 ```bash
-# 一键安装原生插件 shim（~/.config/opencode/plugins/ask-your-context.ts）
-npx -p ask-your-context ask-ctx install opencode
+# 原生一行安装（OpenCode 直接加载包根入口，无需 shim）
+opencode plugin ask-your-context
+
+# 或在 ~/.config/opencode/opencode.json 中添加：
+# { "plugin": ["ask-your-context"] }
 
 # 本地源码安装：
 node ./dist/bin/cli.js install opencode --local

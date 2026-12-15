@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { apply as applyDsh, type DshContext } from '../src/adapters/dsh.js';
-import { createOpenCodePlugin } from '../src/adapters/opencode.js';
+import { AskContextPlugin, createOpenCodePlugin } from '../src/adapters/opencode.js';
 import {
   createPiExtension,
   type PiExtensionContext,
   type PiToolDefinition,
 } from '../src/adapters/pi.js';
+import { runInit } from '../src/cli/init.js';
+import * as rootEntry from '../src/index.js';
 
 function createMockFetch(expectedNeedle: string, answerText: string): typeof fetch {
   return async (_url, init) => {
@@ -248,5 +253,43 @@ describe('host adapters (Pi, OpenCode, DeepSeek Harness)', () => {
       },
     );
     assert.match(answer, /DSH_FLAG_7/);
+  });
+
+  it('root package entry exports only AskContextPlugin so OpenCode native loader invokes it once', () => {
+    const exportedFunctions = [...new Set(Object.values(rootEntry).filter((v) => typeof v === 'function'))];
+    assert.equal(exportedFunctions.length, 1);
+    assert.equal(exportedFunctions[0], AskContextPlugin);
+    assert.equal(rootEntry.default, AskContextPlugin);
+  });
+
+  it('ask-ctx init writes config with 0600 permissions and preserves existing fields on update', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ask-ctx-init-'));
+    try {
+      const cfgPath = path.join(tmpDir, 'config.json');
+      const r1 = await runInit({
+        apiKey: 'sk-first-key',
+        baseUrl: 'https://api.deepseek.com/v1',
+        model: 'deepseek-chat',
+        configPath: cfgPath,
+        interactive: false,
+      });
+      assert.equal(r1.configPath, cfgPath);
+      const stat = fs.statSync(cfgPath);
+      if (process.platform !== 'win32') {
+        assert.equal(stat.mode & 0o777, 0o600);
+      }
+
+      const r2 = await runInit({
+        model: 'deepseek-reasoner',
+        allowFilePointer: false,
+        configPath: cfgPath,
+        interactive: false,
+      });
+      assert.equal(r2.written.apiKey, 'sk-first-key');
+      assert.equal(r2.written.model, 'deepseek-reasoner');
+      assert.equal(r2.written.allowFilePointer, false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

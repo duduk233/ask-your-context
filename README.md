@@ -80,10 +80,14 @@ Primary Model answers accurately — without blowing up its active context windo
 ### 1. Set Your Long-Context API Key
 
 ```bash
+# Recommended (works for both CLI tools and macOS Desktop GUI apps, writes 0600 config):
+npx -p ask-your-context ask-ctx init --api-key "sk-..."
+
+# Or export in your shell:
 export DEEPSEEK_API_KEY="sk-..."
 ```
 
-Or save it once in `~/.config/ask-your-context/config.json`:
+Or edit `~/.config/ask-your-context/config.json` directly:
 
 ```json
 {
@@ -120,10 +124,13 @@ Or save it once in `~/.config/ask-your-context/config.json`:
 #### OpenCode
 
 ```bash
-# Automatic shim install (~/.config/opencode/plugins/ask-your-context.ts)
-npx -p ask-your-context ask-ctx install opencode
+# Native one-line install (OpenCode loads the package root directly — no shim needed)
+opencode plugin ask-your-context
 
-# Or from a local clone:
+# Or add to ~/.config/opencode/opencode.json:
+# { "plugin": ["ask-your-context"] }
+
+# Local clone:
 node ./dist/bin/cli.js install opencode --local
 ```
 

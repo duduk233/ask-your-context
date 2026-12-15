@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { callLongContextModel } from '../src/core/client.js';
+import { DEFAULT_CONFIG } from '../src/core/config.js';
 import { AskContextEngine } from '../src/core/engine.js';
 import type { HistoryEntry } from '../src/core/types.js';
 
@@ -194,5 +196,34 @@ describe('AskContextEngine', () => {
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
+  });
+
+  it('retries transient HTTP 429/503 responses before succeeding', async () => {
+    let calls = 0;
+    const mockFetch: typeof fetch = async () => {
+      calls++;
+      if (calls === 1) {
+        return new Response('rate limited', { status: 429, headers: { 'retry-after': '0' } });
+      }
+      if (calls === 2) {
+        return new Response('service unavailable', { status: 503 });
+      }
+      return makeJsonResponse({
+        choices: [{ message: { content: 'Recovered on attempt 3.' } }],
+        usage: { prompt_tokens: 100, completion_tokens: 10, prompt_cache_hit_tokens: 90 },
+      });
+    };
+
+    const res = await callLongContextModel({
+      config: { ...DEFAULT_CONFIG, apiKey: 'test-key' },
+      transcriptBody: '[m0001 | USER]\nHello\n\n',
+      queryMessage: 'Question: Hello?',
+      fetchImpl: mockFetch,
+      retryBaseDelayMs: 1,
+    });
+
+    assert.equal(calls, 3);
+    assert.equal(res.text, 'Recovered on attempt 3.');
+    assert.equal(res.cacheHitTokens, 90);
   });
 });

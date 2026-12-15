@@ -3,6 +3,7 @@ import { askContext } from '../core/engine.js';
 import { readAnyTranscriptFile } from '../transcripts/generic.js';
 import { resolveSessionTranscript } from '../transcripts/resolver.js';
 import { runDoctor } from './doctor.js';
+import { runInit } from './init.js';
 import { runInstall, type InstallTarget } from './install.js';
 
 const VALID_TARGETS: ReadonlySet<string> = new Set(['dsh', 'opencode', 'pi', 'claude', 'codex']);
@@ -11,12 +12,14 @@ function printHelp(): void {
   console.log(`ask-ctx — Ask Your Context CLI
 
 Usage:
+  ask-ctx init [--api-key <key>] [--base-url <url>] [--model <model>] [--no-file-pointer]
   ask-ctx install <dsh|opencode|pi|claude|codex> [--local] [--dry-run] [--profile <name>]
   ask-ctx doctor [--ping]
   ask-ctx ask [--file <transcript-path>] [--focus <hint>] [--verbatim] "<question>"
   ask-ctx mcp
 
 Examples:
+  ask-ctx init --api-key sk-...
   ask-ctx install pi
   ask-ctx install opencode
   ask-ctx install dsh --profile web
@@ -37,6 +40,36 @@ export async function runCli(argv: string[]): Promise<number> {
 
   if (sub === 'mcp') {
     startMcpServer();
+    return 0;
+  }
+
+  if (sub === 'init') {
+    let apiKey: string | undefined;
+    let baseUrl: string | undefined;
+    let model: string | undefined;
+    let configPath: string | undefined;
+    let allowFilePointer: boolean | undefined;
+
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i]!;
+      if (arg === '--api-key') apiKey = rest[++i];
+      else if (arg === '--base-url') baseUrl = rest[++i];
+      else if (arg === '--model') model = rest[++i];
+      else if (arg === '--config') configPath = rest[++i];
+      else if (arg === '--no-file-pointer') allowFilePointer = false;
+      else if (arg === '--file-pointer') allowFilePointer = true;
+    }
+
+    const result = await runInit({
+      apiKey,
+      baseUrl,
+      model,
+      configPath,
+      allowFilePointer,
+    });
+    console.log(`Saved configuration to ${result.configPath} (mode 0600)`);
+    console.log(`  baseUrl: ${result.written.baseUrl}`);
+    console.log(`  model:   ${result.written.model}`);
     return 0;
   }
 

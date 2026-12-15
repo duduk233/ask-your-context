@@ -113,15 +113,47 @@ function installDsh(opts: InstallOptions): InstallActionResult {
 }
 
 function installOpenCode(opts: InstallOptions): InstallActionResult {
-  // Use a dedicated plugin shim file under ~/.config/opencode/plugins/
-  // importing `ask-your-context/opencode` (subpath avoids DSH/root export collisions).
-  const pluginDir = path.join(os.homedir(), '.config', 'opencode', 'plugins');
+  const xdgConfig = process.env['XDG_CONFIG_HOME'] || path.join(os.homedir(), '.config');
+  const openCodeConfigDir = path.join(xdgConfig, 'opencode');
+
+  // Published npm package: register directly in opencode.json -> "plugin": ["ask-your-context"]
+  // (OpenCode natively loads our root entry `dist/index.js` without needing a shim file.)
+  if (!opts.local) {
+    const configPath = path.join(openCodeConfigDir, 'opencode.json');
+    if (opts.dryRun) {
+      return {
+        target: 'opencode',
+        applied: false,
+        summary: `[dry-run] Would register "ask-your-context" in ${configPath}`,
+        details: [
+          'Or run natively: opencode plugin ask-your-context',
+          `Config update: { "plugin": ["ask-your-context"] } -> ${configPath}`,
+        ],
+      };
+    }
+
+    const cfg = readJsonObject(configPath);
+    const plugins = Array.isArray(cfg['plugin']) ? [...(cfg['plugin'] as unknown[])] : [];
+    if (!plugins.includes('ask-your-context')) {
+      plugins.push('ask-your-context');
+    }
+    cfg['plugin'] = plugins;
+    writeJsonAtomic(configPath, cfg);
+
+    return {
+      target: 'opencode',
+      applied: true,
+      summary: `Registered "ask-your-context" plugin in ${configPath}`,
+      details: ['OpenCode loads it natively on next start (zero shim needed).'],
+    };
+  }
+
+  // Local source mode: write a thin shim under ~/.config/opencode/plugins/
+  const pluginDir = path.join(openCodeConfigDir, 'plugins');
   const shimPath = path.join(pluginDir, 'ask-your-context.ts');
-  const importSpec = opts.local
-    ? path.join(getPackageRoot(), 'dist', 'adapters', 'opencode.js')
-    : 'ask-your-context/opencode';
+  const importSpec = path.join(getPackageRoot(), 'dist', 'adapters', 'opencode.js');
   const shimContent =
-    `// Installed by ask-ctx install opencode\n` +
+    `// Installed by ask-ctx install opencode --local\n` +
     `import { tool } from "@opencode-ai/plugin";\n` +
     `import { createOpenCodePlugin } from ${JSON.stringify(importSpec)};\n` +
     `export const AskContextPlugin = createOpenCodePlugin({ toolHelper: tool });\n` +
@@ -131,7 +163,7 @@ function installOpenCode(opts: InstallOptions): InstallActionResult {
     return {
       target: 'opencode',
       applied: false,
-      summary: `[dry-run] Would write OpenCode plugin shim to ${shimPath}`,
+      summary: `[dry-run] Would write local OpenCode plugin shim to ${shimPath}`,
       details: [shimContent.trim()],
     };
   }
@@ -141,7 +173,7 @@ function installOpenCode(opts: InstallOptions): InstallActionResult {
   return {
     target: 'opencode',
     applied: true,
-    summary: `Installed OpenCode plugin shim at ${shimPath}`,
+    summary: `Installed local OpenCode plugin shim at ${shimPath}`,
     details: [
       `Imports: ${importSpec}`,
       'OpenCode automatically loads plugins in ~/.config/opencode/plugins/.',

@@ -4,12 +4,19 @@ import {
 } from './tool-spec.js';
 import type { AskContextConfig } from './types.js';
 
+const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504, 529]);
+const MAX_TRANSIENT_RETRIES = 2;
+const DEFAULT_RETRY_BASE_DELAY_MS = 750;
+const MAX_RETRY_DELAY_MS = 5_000;
+
 export interface ModelCallRequest {
   config: AskContextConfig;
   transcriptBody: string;
   queryMessage: string;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
+  /** Override backoff base delay (ms); primarily for deterministic unit tests. */
+  retryBaseDelayMs?: number;
 }
 
 export interface ModelCallResponse {
@@ -80,6 +87,39 @@ export function parseContextOverflowError(
   return { isOverflow: true, actualTokens, limitTokens };
 }
 
+function parseRetryAfterMs(headerValue: string | null): number | null {
+  if (!headerValue) return null;
+  const seconds = Number(headerValue.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(Math.round(seconds * 1000), MAX_RETRY_DELAY_MS);
+  }
+  const dateMs = Date.parse(headerValue);
+  if (Number.isFinite(dateMs)) {
+    const delta = dateMs - Date.now();
+    if (delta > 0) return Math.min(delta, MAX_RETRY_DELAY_MS);
+  }
+  return null;
+}
+
+function sleepWithAbort(ms: number, signal: AbortSignal): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason ?? new Error('ask_context aborted by caller'));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(signal.reason ?? new Error('ask_context aborted by caller'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 interface OpenAIChatResponse {
   choices?: Array<{
     message?: {
@@ -109,6 +149,9 @@ interface OpenAIChatResponse {
  * Message layout enforces strict role alternation (system -> user -> assistant -> user)
  * AND puts the append-only transcript in messages[1] so every repeat call maximizes
  * server-side prefix cache hits across DeepSeek, OpenAI, and compatible providers.
+ *
+ * Automatically retries transient 429 / 5xx responses with bounded backoff while
+ * respecting `Retry-After` and the caller's `AbortSignal`.
  */
 export async function callLongContextModel(
   req: ModelCallRequest,
@@ -160,21 +203,35 @@ export async function callLongContextModel(
   }
 
   const startedAt = Date.now();
+  const baseDelay = req.retryBaseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS;
+  const serializedBody = JSON.stringify(payload);
+
   try {
-    const response = await fetchFn(endpoint, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${req.config.apiKey}`,
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
+    let response!: Response;
+    let rawBody = '';
 
-    const latencyMs = Date.now() - startedAt;
-    const rawBody = await response.text();
+    for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt++) {
+      response = await fetchFn(endpoint, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${req.config.apiKey}`,
+        },
+        body: serializedBody,
+        signal: controller.signal,
+      });
 
-    if (!response.ok) {
+      rawBody = await response.text();
+      if (response.ok) break;
+
+      if (RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < MAX_TRANSIENT_RETRIES) {
+        const retryAfterMs = parseRetryAfterMs(response.headers?.get?.('retry-after') ?? null);
+        const delayMs =
+          retryAfterMs ?? Math.min(baseDelay * Math.pow(2, attempt), MAX_RETRY_DELAY_MS);
+        await sleepWithAbort(delayMs, controller.signal);
+        continue;
+      }
+
       const overflow = parseContextOverflowError(response.status, rawBody);
       if (overflow.isOverflow) {
         throw new ContextOverflowError(
@@ -188,6 +245,8 @@ export async function callLongContextModel(
         `Long-context model API failed (HTTP ${response.status}): ${rawBody.slice(0, 400)}`,
       );
     }
+
+    const latencyMs = Date.now() - startedAt;
 
     let parsed: OpenAIChatResponse;
     try {
